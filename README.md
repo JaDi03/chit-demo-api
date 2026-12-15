@@ -79,6 +79,66 @@ chit -network onyx-1 -key agent-session -owner g1owner... -max-price 2000 -depos
 
 The first call opens a channel; the next ones pay with receipts only.
 
+## Deploy
+
+Run both `weather` and `doc` instances on a Linux server with Docker Compose:
+
+1. Clone the repository and create `.env` from `.env.example`:
+
+   ```sh
+   git clone https://github.com/JaDi03/chit-demo-api.git
+   cd chit-demo-api
+   cp .env.example .env
+   ```
+
+   Edit `.env` with your network (`onyx-1` or `gnoland-1`), receiver addresses in `WEATHER_SPLITS` and `DOC_SPLITS`, settlement key names and passwords, and your two HTTPS domains (`CHIT_WEATHER_SITE`, `CHIT_DOC_SITE`).
+
+2. Build the image:
+
+   ```sh
+   docker compose build
+   ```
+
+3. Create each settlement key inside the shared `/gnokey` volume:
+
+   ```sh
+   docker compose run --rm --entrypoint gnokey weather add weather-provider -home /gnokey
+   docker compose run --rm --entrypoint gnokey weather add doc-provider -home /gnokey
+   docker compose run --rm --entrypoint gnokey weather list -home /gnokey
+   ```
+
+   Fund each created address with a small amount of GNOT for gas. These keys only pay transaction gas for `Settle`: the channel funds go directly to the addresses in `WEATHER_SPLITS` and `DOC_SPLITS`.
+
+4. Start both API services:
+
+   ```sh
+   docker compose up -d
+   ```
+
+   Both containers bind only to `127.0.0.1` (`WEATHER_PORT` and `DOC_PORT`, defaulting to `8181` and `8182`).
+
+5. Expose them over HTTPS with Caddy:
+
+   - If the server already runs Caddy, export `CHIT_WEATHER_SITE`, `CHIT_WEATHER_PORT`, `CHIT_DOC_SITE`, and `CHIT_DOC_PORT` for the Caddy service, add this line to its Caddyfile, and reload Caddy:
+
+     ```caddyfile
+     import /path/to/chit-demo-api/deploy/Caddyfile
+     ```
+
+   - If the server has no Caddy yet, start the optional proxy container:
+
+     ```sh
+     docker compose --profile proxy up -d
+     ```
+
+6. Collect receipts on demand from either container:
+
+   ```sh
+   docker compose attach weather
+   ```
+
+   Type `settle` and press Enter to submit `SettleAll`. Detach without stopping the container with `Ctrl-p Ctrl-q`.
+
 ## Test
 
 ```sh
