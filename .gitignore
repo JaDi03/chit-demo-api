@@ -1,0 +1,8 @@
+# provider receipt stores and their lock files
+*.db
+*.db-*
+*.db.lock
+
+# build output
+*.exe
+chit-demo-api
