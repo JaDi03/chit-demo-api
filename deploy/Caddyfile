@@ -1,0 +1,7 @@
+{$CHIT_WEATHER_SITE} {
+	reverse_proxy 127.0.0.1:{$CHIT_WEATHER_PORT}
+}
+
+{$CHIT_DOC_SITE} {
+	reverse_proxy 127.0.0.1:{$CHIT_DOC_PORT}
+}

@@ -1,0 +1,99 @@
+services:
+  weather:
+    build: .
+    image: chit-demo-api:local
+    command:
+      - "-addr"
+      - "0.0.0.0:8080"
+      - "-network"
+      - "${CHIT_NETWORK:-onyx-1}"
+      - "-splits"
+      - "${WEATHER_SPLITS:-}"
+      - "-db"
+      - "/data/weather.db"
+      - "-settle-key"
+      - "${WEATHER_SETTLE_KEY:-weather-provider}"
+      - "-gnokey-home"
+      - "/gnokey"
+      - "-settle-gas-wanted"
+      - "${SETTLE_GAS_WANTED:-30000000}"
+      - "-settle-gas-fee"
+      - "${SETTLE_GAS_FEE:-100000ugnot}"
+    environment:
+      PROVIDER_KEY_PASSWORD: ${WEATHER_KEY_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${WEATHER_PORT:-8181}:8080"
+    volumes:
+      - weather_data:/data
+      - gnokey_home:/gnokey
+    restart: unless-stopped
+    stdin_open: true
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  doc:
+    build: .
+    image: chit-demo-api:local
+    command:
+      - "-addr"
+      - "0.0.0.0:8080"
+      - "-network"
+      - "${CHIT_NETWORK:-onyx-1}"
+      - "-splits"
+      - "${DOC_SPLITS:-}"
+      - "-db"
+      - "/data/doc.db"
+      - "-settle-key"
+      - "${DOC_SETTLE_KEY:-doc-provider}"
+      - "-gnokey-home"
+      - "/gnokey"
+      - "-settle-gas-wanted"
+      - "${SETTLE_GAS_WANTED:-30000000}"
+      - "-settle-gas-fee"
+      - "${SETTLE_GAS_FEE:-100000ugnot}"
+    environment:
+      PROVIDER_KEY_PASSWORD: ${DOC_KEY_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${DOC_PORT:-8182}:8080"
+    volumes:
+      - doc_data:/data
+      - gnokey_home:/gnokey
+    restart: unless-stopped
+    stdin_open: true
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    profiles: ["proxy"]
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      weather:
+        condition: service_healthy
+      doc:
+        condition: service_healthy
+    environment:
+      CHIT_WEATHER_SITE: ${CHIT_WEATHER_SITE:-weather.example.com}
+      CHIT_WEATHER_PORT: ${WEATHER_PORT:-8181}
+      CHIT_DOC_SITE: ${CHIT_DOC_SITE:-doc.example.com}
+      CHIT_DOC_PORT: ${DOC_PORT:-8182}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  weather_data:
+  doc_data:
+  gnokey_home:
+  caddy_data:
+  caddy_config:

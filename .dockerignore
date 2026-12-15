@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+*.db
+*.db-*
+*.db.lock
+*.exe
+chit-demo-api
+README.md
+deploy
+compose.yaml

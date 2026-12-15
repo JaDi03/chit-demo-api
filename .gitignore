@@ -6,3 +6,8 @@
 # build output
 *.exe
 chit-demo-api
+
+# local environment
+.env
+.env.*
+!.env.example
